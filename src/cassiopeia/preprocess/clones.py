@@ -17,10 +17,8 @@ from ._utils import finish_plot, passing, record_params, set_pass, umi_counts
 
 _NOVA_HELP = (
     "pp.call_clones(method='nova_clone') requires NovaClone "
-    "(https://github.com/YosefLab/nova-clone). Install it with:\n"
-    "    git clone https://github.com/YosefLab/nova-clone\n"
-    "    export PYTHONPATH=$PWD/nova-clone:$PYTHONPATH\n"
-    "and its dependencies (editdistance, networkx, scikit-learn, seaborn). "
+    "(https://github.com/YosefLab/nova-clone). Install it with "
+    "`pip install nova-clone`. "
     "Data where all cells share the same integrations (one clone) do not need "
     "pp.call_clones."
 )
@@ -77,16 +75,8 @@ def call_clones(
 
     Signatures are stored in ``df.attrs['clone_intbcs']``.
 
-    NovaClone is not installed with Cassiopeia. Clone it from
-    https://github.com/YosefLab/nova-clone, add it to ``PYTHONPATH`` and
-    install its dependencies (``editdistance``, ``networkx``,
-    ``scikit-learn``, ``seaborn``):
-
-    .. code-block:: bash
-
-        git clone https://github.com/YosefLab/nova-clone
-        export PYTHONPATH=$PWD/nova-clone:$PYTHONPATH
-        pip install editdistance networkx scikit-learn seaborn
+    NovaClone is not installed with Cassiopeia. Install it with
+    ``pip install nova-clone``.
 
     Args:
         df: Allele table.
