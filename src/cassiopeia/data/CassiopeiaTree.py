@@ -1586,6 +1586,9 @@ class CassiopeiaTree:
             )
 
             add_to_dissimilarity_map = leaves_set - set(self.__dissimilarity_map.index)
+            if add_to_dissimilarity_map:
+                # new leaves get infinite distances, which an integer map cannot hold
+                self.__dissimilarity_map = self.__dissimilarity_map.astype(float)
             for to_add in add_to_dissimilarity_map:
                 self.__dissimilarity_map.loc[to_add] = np.inf
                 self.__dissimilarity_map[to_add] = np.inf

@@ -36,11 +36,15 @@ _NATIVE_SOURCES = [
     f"{_NATIVE_DIR}/src/align.cpp",
     f"{_NATIVE_DIR}/src/intbc.cpp",
 ]
+# -g0 overrides the -g in Python's own CFLAGS (set by the manylinux Pythons): debug
+# symbols made the Linux wheels four times larger.
 if sys.platform == "win32":
+    _c_args = []
     _cpp_args = ["/std:c++20", "/O2"]
     _link_args = []
 else:
-    _cpp_args = ["-std=c++20", "-O3", "-pthread"]
+    _c_args = ["-g0"]
+    _cpp_args = ["-std=c++20", "-O3", "-pthread", "-g0"]
     _link_args = ["-pthread"]
 
 ext_modules = cythonize(
@@ -50,6 +54,7 @@ ext_modules = cythonize(
             sources=[source],
             include_dirs=[numpy.get_include()],
             define_macros=[("NPY_NO_DEPRECATED_API", "NPY_1_7_API_VERSION")],
+            extra_compile_args=_c_args,
         )
         for name, source in _CYTHON_MODULES
     ]

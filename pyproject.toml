@@ -102,9 +102,12 @@ where = [ "src" ]
 include = [ "cassiopeia*" ]
 exclude = [ "tests*", "docs*", "notebooks*", "data*" ]
 
-# If you ship .pxd, include them:
 [tool.setuptools.package-data]
-cassiopeia = [ "**/*.pxd", "config.ini", "preprocess/presets/*.yaml", "preprocess/presets/*.fa" ]
+cassiopeia = [ "preprocess/presets/*.yaml", "preprocess/presets/*.fa" ]
+
+# Extension sources (and the C files Cython generates from them) belong in the sdist, not in wheels.
+[tool.setuptools.exclude-package-data]
+"*" = [ "*.pyx", "*.c", "*.cpp", "*.hpp" ]
 
 # --- Hatch envs ---
 

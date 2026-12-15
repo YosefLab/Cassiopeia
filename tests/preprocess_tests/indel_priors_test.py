@@ -55,9 +55,8 @@ class TestIndelPriors(unittest.TestCase):
         self.allele_table_mouse = pd.DataFrame(at_dict)
 
         ## set up non-cassiopeia allele table
-        self.noncassiopeia_alleletable = self.alleletable_basic.copy()
-        self.noncassiopeia_alleletable.rename(
-            columns={"r1": "cs1", "r2": "cs2", "r3": "cs3"}, inplace=True
+        self.noncassiopeia_alleletable = self.alleletable_basic.rename(
+            columns={"r1": "cs1", "r2": "cs2", "r3": "cs3"}
         )
 
         # allele table with conflicts
@@ -174,8 +173,9 @@ class TestIndelPriors(unittest.TestCase):
     def test_compute_indel_priors_multiple_variables_noncassiopeia_alleletable(
         self,
     ):
-        noncassiopeia_at = self.allele_table_mouse.copy()
-        noncassiopeia_at.rename(columns={"r1": "cs1", "r2": "cs2", "r3": "cs3"}, inplace=True)
+        noncassiopeia_at = self.allele_table_mouse.rename(
+            columns={"r1": "cs1", "r2": "cs2", "r3": "cs3"}
+        )
         indel_probabilities = cas.pp.compute_indel_priors(
             noncassiopeia_at,
             grouping_variables=["Mouse", "intBC"],
