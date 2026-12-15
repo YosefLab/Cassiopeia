@@ -1,4 +1,4 @@
-<img src="https://github.com/YosefLab/cassiopeia/blob/master/docs/_static/logo.png?raw=true" width="400" alt="cassiopeia">
+<img src="https://github.com/YosefLab/cassiopeia/blob/main/docs/_static/logo.png?raw=true" width="400" alt="cassiopeia">
 
 [![Stars](https://img.shields.io/github/stars/YosefLab/Cassiopeia?logo=GitHub&color=yellow)](https://github.com/YosefLab/Cassiopeia/stargazers)
 [![Documentation Status](https://readthedocs.org/projects/cassiopeia-lineage/badge/?version=stable)](https://cassiopeia-lineage.readthedocs.io/en/stable/)

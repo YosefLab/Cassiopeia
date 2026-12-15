@@ -200,7 +200,7 @@ html_context = {
     "display_github": True,  # Integrate GitHub
     "github_user": "YosefLab",  # Username
     "github_repo": "Cassiopeia",  # Repo name
-    "github_version": "master",  # Version
+    "github_version": "main",  # Version
     "doc_path": "docs/",  # Path in the checkout to the docs root
 }
 # Add any paths that contain custom static files (such as style sheets) here,
