@@ -8,9 +8,14 @@ and this project adheres to [Semantic Versioning][].
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
 
-## [3.0.0] - (unreleased)
+## [3.0.0] - 2026-12-15
 
-<!-- On release, replace "(unreleased)" with the release date as YYYY-MM-DD. -->
+3.0.0 is a major release that changes much of the API (see below). The previous version, 2.1.1,
+can still be installed (Python 3.12 or older) with:
+
+```bash
+pip install git+https://github.com/YosefLab/Cassiopeia@v2.1.1
+```
 
 ### Added
 
