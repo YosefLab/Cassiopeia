@@ -4,7 +4,7 @@
 [![Documentation Status](https://readthedocs.org/projects/cassiopeia-lineage/badge/?version=stable)](https://cassiopeia-lineage.readthedocs.io/en/stable/)
 [![Tests](https://github.com/YosefLab/Cassiopeia/actions/workflows/test.yaml/badge.svg)](https://github.com/YosefLab/Cassiopeia/actions/workflows/test.yaml)
 [![Coverage](https://codecov.io/gh/YosefLab/Cassiopeia/graph/badge.svg)](https://codecov.io/gh/YosefLab/Cassiopeia)
-[![PyPI Downloads](https://static.pepy.tech/personalized-badge/cassiopeia-lineage?period=total&units=INTERNATIONAL_SYSTEM&left_color=BLACK&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/cassiopeia-lineage)
+[![PyPI Downloads](https://static.pepy.tech/personalized-badge/cassiopeia-lineage?period=total&units=INTERNATIONAL_SYSTEM&left_color=GREY&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/cassiopeia-lineage)
 
 Cassiopeia: A pipeline for single-cell lineage tracing data
 =============================================================
