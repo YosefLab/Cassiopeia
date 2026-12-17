@@ -76,8 +76,8 @@ input:
   # cells: filtered_feature_bc_matrix/barcodes.tsv.gz
   # or, for several 10x captures of one sample (instead of fastq / bam):
   # captures:
-  #   lane1: {fastq: [L1_R1.fastq.gz, L1_R2.fastq.gz]}
-  #   lane2: {fastq: [L2_R1.fastq.gz, L2_R2.fastq.gz]}
+  #   capture1: {fastq: [capture1_R1.fastq.gz, capture1_R2.fastq.gz]}
+  #   capture2: {fastq: [capture2_R1.fastq.gz, capture2_R2.fastq.gz]}
   # cell_names: "{sample}_{cellBC}"   # unique cell names across captures
 output:
   dir: results/sample1
@@ -172,7 +172,7 @@ def _check_captures(cfg: dict, inp: dict) -> dict:
     if not isinstance(captures, dict) or not captures:
         raise PreprocessError(
             "`input.captures` must map capture names to inputs, e.g. "
-            "{lane1: {fastq: [...]}, lane2: {fastq: [...]}}."
+            "{capture1: {fastq: [...]}, capture2: {fastq: [...]}}."
         )
     unknown = set(inp) - {"captures", "cell_names", *_INPUT_KEYS}
     if unknown:
@@ -353,10 +353,10 @@ def run(config: str | Path | dict) -> pd.DataFrame:
     go in ``input.captures``: steps 1 and 2 run per capture, the tables are
     combined with :func:`~cassiopeia.pp.concat_alleles` (cell names get the
     capture name, ``sample`` column), and the other steps run once on all
-    cells. Several sequencing runs or lanes of one library are not separate
-    captures: list all their FASTQs in ``fastq``. To analyze unrelated samples
-    together, run the pipeline per sample and combine the character matrices
-    (see :func:`~cassiopeia.pp.call_alleles`).
+    cells. For a library sequenced on several lanes, list all the FASTQs in
+    ``fastq``. To analyze unrelated samples together, run the pipeline per
+    sample and combine the character matrices (see
+    :func:`~cassiopeia.pp.call_alleles`).
 
     The config has these keys:
 
@@ -399,8 +399,8 @@ def run(config: str | Path | dict) -> pd.DataFrame:
           layout: 10xv3
           whitelist: 3M-february-2018.txt.gz
           captures:
-            lane1: {fastq: [L1_R1.fastq.gz, L1_R2.fastq.gz]}
-            lane2: {fastq: [L2_R1.fastq.gz, L2_R2.fastq.gz]}
+            capture1: {fastq: [capture1_R1.fastq.gz, capture1_R2.fastq.gz]}
+            capture2: {fastq: [capture2_R1.fastq.gz, capture2_R2.fastq.gz]}
         output: {dir: results, name: sample1}
 
     ``cassiopeia-preprocess example-config`` prints a config with every step.

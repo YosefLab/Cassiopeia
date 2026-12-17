@@ -43,9 +43,9 @@ Several 10x captures (GEM wells) of the same sample, or of samples that share
 clones, can be combined right after :func:`~cassiopeia.pp.call_alleles` with
 :func:`~cassiopeia.pp.concat_alleles`, which makes the cell names unique by
 adding the sample name. The later steps then see every cell, so clone labels
-are shared and the per-clone statistics use all captures. Several sequencing
-runs or lanes of one library are not separate captures: pass all their FASTQs
-to one :func:`~cassiopeia.pp.align` call. Unrelated samples are best processed
+are shared and the per-clone statistics use all captures. For a library
+sequenced on several lanes, pass all the FASTQs to one
+:func:`~cassiopeia.pp.align` call. Unrelated samples are best processed
 separately; combine their character matrices with ``mapping="allele"`` (or a
 shared dict) in :func:`~cassiopeia.pp.alleles_to_characters`, so that states
 mean the same in every sample, and with unique cell names.

@@ -525,8 +525,8 @@ def concat_alleles(
     continue with :func:`~cassiopeia.pp.correct_intbcs`.
     :func:`~cassiopeia.pp.run` does this for ``input: {captures: ...}``.
 
-    Several sequencing runs or lanes of the same library are not separate
-    captures: pass all their FASTQs to one :func:`~cassiopeia.pp.align` call.
+    For a library sequenced on several lanes, pass all the FASTQs to one
+    :func:`~cassiopeia.pp.align` call instead.
 
     The same cell barcode can occur in different captures, so cell names are
     made unique by adding the sample name (``cell_names``). Cell names equal

@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning][].
   labels are shared across captures, and the integration and doublet filters use all of a clone's
   cells. `pp.run` accepts `input: {captures: {<name>: {fastq: ...} or {bam: ...}}}`; configs
   without `captures` work as before. The preprocessing tutorial explains how to handle several
-  sequencing lanes or captures.
+  lanes or captures.
 
 ## [3.0.0] - 2026-12-15
 
