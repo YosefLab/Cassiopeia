@@ -2,7 +2,7 @@
 
 from ._plotting import plot_edit_frequency
 from .align import align
-from .alleles import call_alleles, call_read, collapse_umis
+from .alleles import call_alleles, call_read, collapse_umis, concat_alleles
 from .characters import alleles_to_characters
 from .clones import call_clones
 from .construct import Construct, Site, TapeArray, list_presets, load_construct
@@ -28,6 +28,7 @@ __all__ = [
     "clone_metrics",
     "collapse_umis",
     "compute_indel_priors",
+    "concat_alleles",
     "correct_intbcs",
     "doublet_scores",
     "filter_alleles",

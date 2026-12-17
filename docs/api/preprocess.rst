@@ -39,12 +39,16 @@ integrations' conflict rates.
 Finally the **character matrix** is constructed from the filtered allele
 table using :func:`~cassiopeia.pp.alleles_to_characters`.
 
-Each allele table holds one sample. The steps identify cells by ``cellBC``
-alone and need the categorical columns and ``df.attrs`` that ``pd.concat``
-drops, so do not concatenate the allele tables of several samples. Process
-each sample separately and combine the character matrices instead, with
-``mapping="allele"`` (or a shared dict) so that states mean the same in every
-sample, and with unique cell names (e.g. prefixed with the sample name).
+Several 10x captures (GEM wells) of the same sample, or of samples that share
+clones, can be combined right after :func:`~cassiopeia.pp.call_alleles` with
+:func:`~cassiopeia.pp.concat_alleles`, which makes the cell names unique by
+adding the sample name. The later steps then see every cell, so clone labels
+are shared and the per-clone statistics use all captures. Several sequencing
+runs or lanes of one library are not separate captures: pass all their FASTQs
+to one :func:`~cassiopeia.pp.align` call. Unrelated samples are best processed
+separately; combine their character matrices with ``mapping="allele"`` (or a
+shared dict) in :func:`~cassiopeia.pp.alleles_to_characters`, so that states
+mean the same in every sample, and with unique cell names.
 
 Running the pipeline
 ~~~~~~~~~~~~~~~~~~~~
@@ -82,6 +86,7 @@ Reads to alleles
    pp.align
    pp.call_alleles
    pp.collapse_umis
+   pp.concat_alleles
    pp.call_read
    pp.correct_intbcs
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 import time
 from collections.abc import Iterable
@@ -289,15 +290,16 @@ def call_alleles(
     (see :func:`cassiopeia.pp.collapse_umis`) before the table is built,
     which keeps it small for large experiments.
 
-    Process one sample per allele table. The later steps identify cells by
-    ``cellBC`` alone, so the same barcode in two samples would be merged, and
+    Call alleles per 10x capture. The later steps identify cells by
+    ``cellBC`` alone, so the same barcode in two captures would be merged, and
     they need the categorical columns and ``df.attrs`` (thresholds, read
-    statistics) that ``pd.concat`` drops. To analyze several samples
-    together, process each one separately and combine the character
-    matrices: use ``mapping="allele"`` or a shared dict in
+    statistics) that ``pd.concat`` drops. To process several captures of the
+    same sample together, combine their tables with
+    :func:`cassiopeia.pp.concat_alleles`, which makes the cell names unique.
+    Unrelated samples are best processed separately: combine their character
+    matrices, with ``mapping="allele"`` or a shared dict in
     :func:`cassiopeia.pp.alleles_to_characters` so that states mean the same
-    in every sample, and make the cell names unique (e.g. prefix them with
-    the sample name).
+    in every sample.
 
     Args:
         bam: Aligned BAM (coordinate-sorted and indexed for fast contig access).
@@ -325,8 +327,9 @@ def call_alleles(
         umi_max_dist: Merge UMIs within this Hamming distance inside each
             (cell, intBC), as the pre-3.0 pipeline did. 0 disables (STARsolo
             and Cell Ranger already correct UMIs).
-        sample: Optional sample name, stored in a ``sample`` column. Do not
-            concatenate the tables of several samples (see above).
+        sample: Optional sample name, stored in a ``sample`` column. Combine
+            the tables of several captures with
+            :func:`cassiopeia.pp.concat_alleles`, not ``pd.concat``.
         normalize_indels: Left-align indels before calling (makes calls
             independent of the aligner).
         clip_missing: Call a site missing (instead of unedited) when the
@@ -477,6 +480,192 @@ def call_alleles(
 
         finish_plot(plot_call_alleles(df), plot, save)
     return df
+
+
+#: attrs that must be the same in every table passed to :func:`concat_alleles`
+_SHARED_ATTRS = ("construct", "sites", "edit_models", "site_states", "has_umis")
+#: attrs written by the steps after call_alleles (their presence means a table was processed)
+_STEP_ATTRS = ("clone_intbcs", "integrations", "integration_table")
+
+
+def _merge_stats(stats: list[dict]) -> dict:
+    """Sum read statistics: counts, per-site counts and reads-per-UMI histograms."""
+    out: dict = {}
+    for key in dict.fromkeys(k for s in stats for k in s):
+        vals = [s[key] for s in stats if key in s]
+        if all(isinstance(v, dict) and set(v) == {"reads", "umis"} for v in vals):
+            hist: dict[int, int] = {}
+            for v in vals:
+                for r, n in zip(v["reads"], v["umis"], strict=True):
+                    hist[int(r)] = hist.get(int(r), 0) + int(n)
+            reads = sorted(hist)
+            out[key] = {"reads": reads, "umis": [hist[r] for r in reads]}
+        elif all(isinstance(v, dict) for v in vals):
+            out[key] = _merge_stats(vals)
+        elif all(isinstance(v, (int, float, np.integer, np.floating)) for v in vals):
+            total = sum(vals)
+            out[key] = int(total) if all(isinstance(v, (int, np.integer)) for v in vals) else total
+    return out
+
+
+def concat_alleles(
+    tables: dict[str, pd.DataFrame] | Iterable[pd.DataFrame],
+    cell_names: str = "{sample}_{cellBC}",
+) -> pd.DataFrame:
+    """Combine the allele tables of several captures into one table.
+
+    Use this for several 10x captures (GEM wells) of the same sample, or of
+    samples that share clones, so that the steps after
+    :func:`~cassiopeia.pp.call_alleles` see all cells at once: intBC
+    correction, clone calling (NovaClone calls clones jointly across samples,
+    so clone labels are shared), and the integration and doublet filters,
+    whose per-clone statistics then use every cell. Run
+    :func:`~cassiopeia.pp.align` (for FASTQs) and
+    :func:`~cassiopeia.pp.call_alleles` per capture, combine the tables, and
+    continue with :func:`~cassiopeia.pp.correct_intbcs`.
+    :func:`~cassiopeia.pp.run` does this for ``input: {captures: ...}``.
+
+    Several sequencing runs or lanes of the same library are not separate
+    captures: pass all their FASTQs to one :func:`~cassiopeia.pp.align` call.
+
+    The same cell barcode can occur in different captures, so cell names are
+    made unique by adding the sample name (``cell_names``). Cell names equal
+    to the sample name (bulk data, where :func:`~cassiopeia.pp.call_alleles`
+    names the single "cell" after the sample) are kept. Categorical columns
+    are combined, and ``df.attrs['read_stats']`` holds the summed read
+    statistics; each table's own statistics and thresholds are kept in
+    ``df.attrs['samples']``. Thresholds that differ between tables (e.g.
+    ``min_reads_per_umi``) are left out of ``df.attrs['qc_params']``.
+
+    Args:
+        tables: Allele tables from :func:`~cassiopeia.pp.call_alleles`, either
+            a dict mapping sample names to tables, or tables that each have a
+            single-valued ``sample`` column (``call_alleles(sample=...)``).
+        cell_names: Template for the new cell names, with ``{sample}`` and
+            ``{cellBC}`` fields. Match the names of your gene expression
+            data, e.g. ``"{cellBC}_{sample}"`` for AnnData objects combined
+            with ``anndata.concat(..., index_unique="_")``.
+
+    Returns:
+        One allele table with a ``sample`` column.
+    """
+    if not isinstance(cell_names, str) or not {"{sample}", "{cellBC}"} <= set(
+        re.findall(r"\{\w+\}", cell_names)
+    ):
+        raise PreprocessError(
+            f"`cell_names` must contain {{sample}} and {{cellBC}}, not {cell_names!r}."
+        )
+    if isinstance(tables, pd.DataFrame):
+        raise PreprocessError("concat_alleles needs several allele tables (a dict or list).")
+    if isinstance(tables, dict):
+        named = [(str(k), v) for k, v in tables.items()]
+    else:
+        named = []
+        for df in tables:
+            values = df["sample"].astype(str).unique() if "sample" in df.columns else []
+            if len(values) != 1:
+                raise PreprocessError(
+                    "Pass a dict of {sample: table}, or tables with a single-valued `sample` "
+                    "column (call_alleles(sample=...))."
+                )
+            named.append((values[0], df))
+    if not named:
+        raise PreprocessError("concat_alleles needs at least one allele table.")
+    names = [n for n, _ in named]
+    dup = sorted({n for n in names if names.count(n) > 1})
+    if dup:
+        raise PreprocessError(f"Sample names must be unique; repeated: {dup}.")
+
+    first = named[0][1]
+    columns = [c for c in first.columns if c != "sample"]
+    for name, df in named:
+        if not isinstance(df, pd.DataFrame):
+            raise PreprocessError(f"Table {name!r} is not a DataFrame.")
+        processed = [c for c in df.columns if c.startswith("pass") or c == "clone"]
+        processed += [a for a in _STEP_ATTRS if a in df.attrs]
+        if processed:
+            raise PreprocessError(
+                f"Table {name!r} was already processed ({', '.join(processed)}); combine the "
+                "tables right after call_alleles (or collapse_umis), before correct_intbcs."
+            )
+        if "sample" in df.columns and set(df["sample"].astype(str).unique()) != {name}:
+            raise PreprocessError(f"Table {name!r} has a different `sample` column.")
+        if set(df.columns) - {"sample"} != set(columns):
+            raise PreprocessError(
+                f"Tables {named[0][0]!r} and {name!r} have different columns; process every "
+                "capture with the same construct and options (e.g. collapse_umis)."
+            )
+        for key in _SHARED_ATTRS:
+            if df.attrs.get(key) != first.attrs.get(key):
+                raise PreprocessError(
+                    f"Tables {named[0][0]!r} and {name!r} differ in df.attrs[{key!r}]; "
+                    "process every capture with the same construct."
+                )
+
+    def as_cat(col: pd.Series) -> pd.Series:
+        if isinstance(col.dtype, pd.CategoricalDtype):
+            return col.cat.set_categories(col.cat.categories.astype(object))
+        return col.astype(object).astype(
+            pd.CategoricalDtype(pd.unique(col.dropna().astype(object)))
+        )
+
+    parts = []
+    for name, df in named:
+        part = df[columns].copy()
+        cells = as_cat(part["cellBC"])
+        new = [
+            c if str(c) == name else cell_names.format(sample=name, cellBC=c)
+            for c in cells.cat.categories
+        ]
+        part["cellBC"] = cells.cat.rename_categories(new)
+        part.insert(0, "sample", pd.Categorical([name] * len(part)))
+        parts.append(part)
+    seen: dict[str, str] = {}
+    for name, part in zip(names, parts, strict=True):
+        for c in part["cellBC"].cat.categories:
+            if seen.setdefault(c, name) != name:
+                raise PreprocessError(
+                    f"Cell name {c!r} occurs in samples {seen[c]!r} and {name!r}; "
+                    "change `cell_names`."
+                )
+    cat_cols = ["sample"] + [
+        c for c in columns if c == "cellBC" or isinstance(first[c].dtype, pd.CategoricalDtype)
+    ]
+    combined = {c: pd.api.types.union_categoricals([as_cat(p[c]) for p in parts]) for c in cat_cols}
+    out = pd.concat([p.drop(columns=cat_cols) for p in parts], ignore_index=True)
+    for c in cat_cols:
+        out[c] = combined[c]
+    out = out[["sample", *columns]]
+    for c in columns:
+        if c not in cat_cols:
+            out[c] = out[c].astype(first[c].dtype)
+
+    out.attrs = {k: first.attrs[k] for k in _SHARED_ATTRS if k in first.attrs}
+    out.attrs["read_stats"] = _merge_stats([df.attrs.get("read_stats", {}) for _, df in named])
+    params = [df.attrs.get("qc_params", {}) for _, df in named]
+    out.attrs["qc_params"] = {
+        k: v for k, v in params[0].items() if all(p.get(k, None) == v for p in params[1:])
+    }
+    differ = sorted(set().union(*params) - set(out.attrs["qc_params"]))
+    if differ:
+        logger.warning(
+            f"concat_alleles: thresholds differ between samples ({', '.join(differ)}); "
+            "see df.attrs['samples']."
+        )
+    out.attrs["samples"] = {
+        name: copy.deepcopy(
+            {
+                "read_stats": df.attrs.get("read_stats", {}),
+                "qc_params": df.attrs.get("qc_params", {}),
+            }
+        )
+        for name, df in named
+    }
+    logger.info(
+        f"concat_alleles: {len(named)} samples, {out['cellBC'].nunique():,} cells, "
+        f"{len(out):,} rows"
+    )
+    return out
 
 
 def call_read(

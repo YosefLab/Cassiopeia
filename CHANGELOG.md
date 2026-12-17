@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning][].
 - `pp.align` layout preset `"10x5pv3"` for 10x GEM-X Single Cell 5' v3 (16 bp cell barcode,
   12 bp UMI, `3M-5pgex-jan-2023` barcode list), and `"10x5pv2"` as an alias of `"10x5p"`
   (5' v1/v2, 10 bp UMI).
+- Several 10x captures of one sample can be processed together. `pp.concat_alleles` combines
+  the allele tables from `pp.call_alleles`, adding the capture name to each cell barcode
+  (`cell_names`, default `"{sample}_{cellBC}"`), so that the later steps see every cell: clone
+  labels are shared across captures, and the integration and doublet filters use all of a clone's
+  cells. `pp.run` accepts `input: {captures: {<name>: {fastq: ...} or {bam: ...}}}`; configs
+  without `captures` work as before. The preprocessing tutorial explains how to handle several
+  sequencing lanes or captures.
 
 ## [3.0.0] - 2026-12-15
 
