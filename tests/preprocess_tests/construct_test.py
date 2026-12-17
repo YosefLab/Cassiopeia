@@ -75,6 +75,11 @@ def test_layout_patterns():
     # an ignored read, and the target after a skipped primer
     lay = parse_layout("X,10U,20XT")
     assert lay.n_reads == 3 and lay.umi == ((1, 0, 10),) and lay.cdna == (2, 20, None)
+    # 10x 5': v1/v2 have a 10 bp UMI, GEM-X v3 a 12 bp UMI
+    assert parse_layout("10x5p") == parse_layout("10x5pv2")
+    assert parse_layout("10x5p").umi_length == 10
+    assert parse_layout("10x5pv3").umi_length == 12
+    assert "5pgex" in parse_layout("10x5pv3").whitelist_hint
     for name in PRESETS:
         assert parse_layout(name).cdna is not None
     for bad in ["nope", "16C12U", "16C,T,T", "T16C", "16Q,T", "0C,T", "16C,,T", "C16,T"]:

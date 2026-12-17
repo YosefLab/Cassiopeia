@@ -23,13 +23,16 @@ from dataclasses import dataclass
 Segment = tuple[int, int, int | None]
 
 _TENX_V3_WL = "3M-february-2018.txt.gz (10x 3' v3/v3.1)"
+_TENX_5P_V2_WL = "737K-august-2016.txt (10x 5' v1/v2)"
 # preset name -> (pattern, usual whitelist)
 PRESETS: dict[str, tuple[str, str]] = {
     "10xv2": ("16C10U,T", "737K-august-2016.txt"),
     "10xv3": ("16C12U,T", _TENX_V3_WL),
     "10xv3.1": ("16C12U,T", _TENX_V3_WL),
     "10xv4": ("16C12U,T", "3M-3pgex-may-2023.txt.gz (GEM-X 3' v4)"),
-    "10x5p": ("16C10U,T", "737K-august-2016.txt"),
+    "10x5p": ("16C10U,T", _TENX_5P_V2_WL),
+    "10x5pv2": ("16C10U,T", _TENX_5P_V2_WL),
+    "10x5pv3": ("16C12U,T", "3M-5pgex-jan-2023.txt.gz (GEM-X 5' v3)"),
     "dropseq": ("12C8U,T", ""),
     "indropsv3": ("8C,8C6U,T", ""),
     "slideseq2": ("8C18X6C9U,T", ""),
