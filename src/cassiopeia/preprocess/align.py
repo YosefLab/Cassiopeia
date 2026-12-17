@@ -138,11 +138,14 @@ def align(
         construct: Construct, preset name or YAML path.
         layout: Where the cell barcode, UMI and target site are in the reads:
             a preset (``"10xv3"``, ``"10xv2"``, ``"10xv4"``, ``"10x5p"``,
-            ``"dropseq"``, ``"indropsv3"``, ``"slideseq2"``, ``"bulk"``,
-            ``"bulk_umi10"``) or a pattern with one comma-separated token per
-            FASTQ: ``<n>C`` cell barcode, ``<n>U`` UMI, ``<n>X`` skipped bases
-            and ``T`` the target site (rest of the read). For example
-            ``"16C12U,T"`` (10x 3' v3) or ``"8C18X6C9U,T"`` (Slide-seq v2).
+            ``"10x5pv3"``, ``"dropseq"``, ``"indropsv3"``, ``"slideseq2"``,
+            ``"bulk"``, ``"bulk_umi10"``) or a pattern with one
+            comma-separated token per FASTQ: ``<n>C`` cell barcode, ``<n>U``
+            UMI, ``<n>X`` skipped bases and ``T`` the target site (rest of the
+            read). For example ``"16C12U,T"`` (10x 3' v3) or
+            ``"8C18X6C9U,T"`` (Slide-seq v2). ``"10x5p"`` (alias
+            ``"10x5pv2"``) is 10x 5' v1/v2 (10 bp UMI); ``"10x5pv3"`` is
+            GEM-X 5' v3 (12 bp UMI).
         whitelist: Cell barcode whitelist (plain or gzipped). Without one,
             cell barcodes are not corrected.
         min_bc_qual: Minimum Phred quality of every barcode/UMI base.

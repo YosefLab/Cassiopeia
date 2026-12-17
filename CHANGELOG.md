@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning][].
 [keep a changelog]: https://keepachangelog.com/en/1.0.0/
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
 
+## [Unreleased]
+
+### Added
+
+- `pp.align` layout preset `"10x5pv3"` for 10x GEM-X Single Cell 5' v3 (16 bp cell barcode,
+  12 bp UMI, `3M-5pgex-jan-2023` barcode list), and `"10x5pv2"` as an alias of `"10x5p"`
+  (5' v1/v2, 10 bp UMI).
+
 ## [3.0.0] - 2026-12-15
 
 3.0.0 is a major release that changes much of the API (see below). The previous version, 2.1.1,
