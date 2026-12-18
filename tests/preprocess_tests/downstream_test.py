@@ -346,3 +346,129 @@ def test_compute_indel_priors(sim_factory, tmp_path):
     assert (from_matrix["count"] <= priors.loc[from_matrix.index, "count"]).all()
     with pytest.raises(ValueError, match="obs"):
         cas.pp.compute_indel_priors(tdata, grouping_variables=["clone", "intBC"])
+
+
+def _capture_tables(sim, **kw):
+    cells = sorted(sim.cells["cellBC_10x"])
+    return {
+        name: cas.pp.call_alleles(
+            sim.bam, sim.construct, n_threads=2, min_reads_per_umi=1, cells=part, **kw
+        )
+        for name, part in (("a", cells[::2]), ("b", cells[1::2]))
+    }
+
+
+def test_concat_alleles(sim_factory, tmp_path):
+    sim = sim_factory("weissman", "multi")
+    tables = _capture_tables(sim)
+    df = cas.pp.concat_alleles(tables)
+    assert len(df) == sum(len(t) for t in tables.values())
+    assert list(df.columns[:2]) == ["sample", "cellBC"]
+    for col in ["sample", "cellBC", "intBC", *df.attrs["sites"]]:
+        assert isinstance(df[col].dtype, pd.CategoricalDtype), col
+    names = df["cellBC"].astype(str)
+    assert (names.str[:2] == df["sample"].astype(str) + "_").all()
+    # read statistics are summed; each table's own are kept
+    hists = [t.attrs["read_stats"]["reads_per_umi"] for t in tables.values()]
+    merged = df.attrs["read_stats"]["reads_per_umi"]
+    assert sum(merged["umis"]) == sum(sum(h["umis"]) for h in hists)
+    assert df.attrs["read_stats"]["records_used"] == sum(
+        t.attrs["read_stats"]["records_used"] for t in tables.values()
+    )
+    assert df.attrs["samples"]["a"]["read_stats"] == tables["a"].attrs["read_stats"]
+    assert df.attrs["qc_params"] == tables["a"].attrs["qc_params"]
+    # the steps run on the combined table, and it survives a parquet round trip
+    out = cas.pp.filter_cells(cas.pp.filter_alleles(cas.pp.correct_intbcs(df)), min_umi=5)
+    assert out["pass"].any() and set(cas.pp.cell_metrics(out)["sample"]) == {"a", "b"}
+    out.to_parquet(tmp_path / "x.parquet")
+    back = cas.pp.read_alleles(tmp_path / "x.parquet")
+    assert back.attrs["samples"] == out.attrs["samples"]
+    # tables with a sample column, and another cell name template
+    with_sample = [t.assign(sample=pd.Categorical([n] * len(t))).copy() for n, t in tables.items()]
+    for t, src in zip(with_sample, tables.values(), strict=True):
+        t.attrs = src.attrs
+    other = cas.pp.concat_alleles(with_sample, cell_names="{cellBC}_{sample}")
+    assert other["cellBC"].astype(str).str.endswith(("_a", "_b")).all()
+
+
+def test_concat_alleles_user_clones(sim_factory):
+    """Captures split from one dataset give the same flags as the whole dataset."""
+    sim = sim_factory("weissman", "multi")
+    clones = dict(zip(sim.cells["cellBC_10x"], sim.cells["clone"], strict=True))
+    tables = _capture_tables(sim)
+
+    def steps(df, clones):
+        df = cas.pp.correct_intbcs(df)
+        df = cas.pp.filter_alleles(df, min_umi_per_allele=1)
+        df = cas.pp.filter_cells(df, min_umi=5)
+        df = cas.pp.call_clones(df, clones=clones)
+        return cas.pp.filter_doublets(cas.pp.filter_integrations(df))
+
+    whole = steps(
+        cas.pp.call_alleles(
+            sim.bam,
+            sim.construct,
+            n_threads=2,
+            min_reads_per_umi=1,
+            cells=list(clones),
+        ),
+        clones,
+    )
+    renamed = {f"{s}_{c}": v for s in tables for c, v in clones.items()}
+    pooled = steps(cas.pp.concat_alleles(tables), renamed)
+    pooled["cellBC"] = pooled["cellBC"].astype(str).str[2:]
+    keys = ["cellBC", "intBC", *whole.attrs["sites"]]
+    cols = ["clone", "pass", "pass_integration", "pass_doublet", "allele_frac"]
+
+    def keyed(d):
+        return d.assign(**{k: d[k].astype(str) for k in keys}).set_index(keys).sort_index()[cols]
+
+    pd.testing.assert_frame_equal(keyed(pooled), keyed(whole), check_dtype=False)
+    assert pooled.attrs["integrations"] == whole.attrs["integrations"]
+
+
+@requires_nova
+def test_concat_alleles_nova_clone(sim_factory):
+    """NovaClone calls clones jointly, so a clone gets one label in every capture."""
+    sim = sim_factory("weissman", "multi", cells_per_clone=40)
+    df = cas.pp.concat_alleles(_capture_tables(sim))
+    df = cas.pp.filter_alleles(cas.pp.correct_intbcs(df), min_umi_per_allele=2)
+    df = cas.pp.filter_cells(df, min_umi=5)
+    df = cas.pp.call_clones(
+        df, min_intbc_umi_count=2, min_intbc_cellbc_count=5, min_cells_assigned=10
+    )
+    cells = cas.pp.cell_metrics(df)
+    truth = sim.cells.set_index("cellBC_10x")
+    cells["true"] = [truth.loc[c[2:], "clone"] for c in cells.index]
+    cells = cells[cells["clone"].notna() & (cells["clone"] != "multiplet")]
+    cells = cells[~truth.loc[[c[2:] for c in cells.index], "doublet"].to_numpy()]
+    # each true clone maps to one label, shared by both captures
+    labels = cells.groupby("true")["clone"].agg(lambda s: s.value_counts().index[0])
+    assert labels.nunique() == len(labels)
+    for _, grp in cells.groupby("true"):
+        assert set(grp["sample"]) == {"a", "b"}
+        assert (grp["clone"] == grp["clone"].mode()[0]).mean() > 0.9
+        assert grp.groupby("sample")["clone"].agg(lambda s: s.mode()[0]).nunique() == 1
+
+
+def test_concat_alleles_errors(sim_factory):
+    sim = sim_factory("weissman", "multi")
+    tables = _capture_tables(sim)
+    a = tables["a"]
+    with pytest.raises(Exception, match="cell_names"):
+        cas.pp.concat_alleles(tables, cell_names="{cellBC}")
+    with pytest.raises(Exception, match="single-valued `sample`"):
+        cas.pp.concat_alleles([a, tables["b"]])
+    with pytest.raises(Exception, match="already processed"):
+        cas.pp.concat_alleles({"a": cas.pp.filter_alleles(a), "b": tables["b"]})
+    uncollapsed = cas.pp.call_alleles(
+        sim.bam, sim.construct, n_threads=2, min_reads_per_umi=1, collapse_umis=False
+    )
+    with pytest.raises(Exception, match="different columns"):
+        cas.pp.concat_alleles({"a": a, "b": uncollapsed})
+    # "a" + "xCELL" and "ax" + "CELL" give the same name
+    shifted = a.copy()
+    shifted["cellBC"] = a["cellBC"].cat.rename_categories(lambda c: f"x{c}")
+    shifted.attrs = a.attrs
+    with pytest.raises(Exception, match="occurs in samples"):
+        cas.pp.concat_alleles({"a": shifted, "ax": a}, cell_names="{sample}{cellBC}")

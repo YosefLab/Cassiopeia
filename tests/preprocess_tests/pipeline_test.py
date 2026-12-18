@@ -1,5 +1,6 @@
 """Tests for pp.run and the cassiopeia-preprocess command line."""
 
+import pandas as pd
 import pytest
 import yaml
 
@@ -102,3 +103,111 @@ def test_cli(sim_factory, tmp_path, capsys):
         == 0
     )
     assert (tmp_path / "m.parquet").exists()
+
+
+def _halves(sim):
+    cells = sorted(sim.cells["cellBC_10x"])
+    return cells[::2], cells[1::2]
+
+
+def _keyed(df):
+    """The allele table indexed by (cell, intBC, sites), for comparing runs."""
+    sites = df.attrs["sites"]
+    keys = ["cellBC", "intBC", *sites]
+    out = df.assign(**{k: df[k].astype(str) for k in keys}).set_index(keys).sort_index()
+    return out[[c for c in out.columns if c.startswith("pass") or c == "allele_frac"]]
+
+
+def test_run_captures(sim_factory, tmp_path):
+    """Splitting the cells into captures gives the same result as one capture."""
+    sim = sim_factory("weissman", "single")
+    a, b = _halves(sim)
+    common = {
+        "construct": "weissman",
+        "threads": 2,
+        "call_alleles": {"min_reads_per_umi": 1},
+        "filter_cells": {"min_umi": 5},
+    }
+    single = cas.pp.run(
+        {
+            **common,
+            "input": {"bam": sim.bam, "cells": a + b},
+            "output": {"dir": tmp_path / "single", "plots": False},
+        }
+    )
+    cfg = {
+        **common,
+        "input": {
+            "contigs": "auto",  # shared default
+            "captures": {
+                "capA": {"bam": sim.bam, "cells": a},
+                "capB": {"bam": sim.bam, "cells": b},
+            },
+        },
+        "output": {"dir": str(tmp_path / "multi"), "name": "s1", "plots": True},
+    }
+    path = tmp_path / "cfg.yaml"
+    path.write_text(yaml.safe_dump(cfg))
+    df = cas.pp.run(path)
+    out = tmp_path / "multi"
+    assert {p.name for p in (out / "qc").iterdir()} >= {"capA", "capB", "filter_cells.png"}
+    assert (out / "qc" / "capA" / "call_alleles.png").exists()
+    assert set(df["sample"].unique()) == {"capA", "capB"}
+    assert df["cellBC"].astype(str).str.match(r"^cap[AB]_").all()
+    assert isinstance(df["cellBC"].dtype, pd.CategoricalDtype)
+    assert set(df.attrs["samples"]) == {"capA", "capB"}
+    # same rows and flags as the single run, with the capture name added to the cells
+    assert single["pass"].sum() > 100 and (~single["pass"]).any()
+    renamed = df.assign(cellBC=df["cellBC"].astype(str).str.split("_", n=1).str[1])
+    pd.testing.assert_frame_equal(_keyed(renamed), _keyed(single), check_dtype=False)
+    cells = pd.read_csv(out / "s1.cells.csv", index_col=0)
+    assert "sample" in cells.columns
+    saved = cas.pp.read_alleles(out / "s1.alleles.parquet")
+    assert saved.attrs["samples"]["capA"]["qc_params"]["min_reads_per_umi"] == 1
+
+
+def test_run_captures_fastq(sim_factory, tmp_path):
+    sim = sim_factory("petracer", "single")
+    df = cas.pp.run(
+        {
+            "construct": "petracer",
+            "input": {
+                "layout": "10xv3",
+                "whitelist": sim.whitelist,
+                "cell_names": "{cellBC}_{sample}",
+                "captures": {"1": {"fastq": sim.fastqs}, "2": {"bam": sim.bam}},
+            },
+            "output": {"dir": tmp_path / "out", "name": "s1", "plots": False},
+            "threads": 2,
+            "call_alleles": {"min_reads_per_umi": 1},
+            "filter_cells": {"min_umi": 5},
+        }
+    )
+    assert (tmp_path / "out" / "s1.1.aligned.bam").exists()
+    assert not (tmp_path / "out" / "s1.2.aligned.bam").exists()
+    assert set(df["sample"].astype(str)) == {"1", "2"}
+    assert df["cellBC"].astype(str).str.endswith(("_1", "_2")).all()
+
+
+def test_captures_config_errors():
+    base = {"construct": "weissman"}
+    bad = [
+        ({"captures": {"a": {"bam": "x"}}, "bam": "y"}, "replaces"),
+        ({"captures": {}}, "must map"),
+        ({"captures": {"a/b": {"bam": "x"}}}, "Capture name"),
+        ({"captures": {"a": {"bam": "x", "typo": 1}}}, "Unknown keys for capture"),
+        ({"captures": {"a": {"layout": "10xv3"}}}, "needs `fastq` or `bam`"),
+        ({"captures": {"a": {"bam": "x"}}, "cell_names": "{cellBC}"}, "cell_names"),
+        ({"bam": "x", "cell_names": "{sample}_{cellBC}"}, "only used with"),
+    ]
+    for inp, match in bad:
+        with pytest.raises(Exception, match=match):
+            cas.pp.run({**base, "input": inp})
+    with pytest.raises(Exception, match="output_bam"):
+        cas.pp.run(
+            {
+                **base,
+                "input": {"captures": {"a": {"fastq": ["r1", "r2"]}}},
+                "align": {"output_bam": "x.bam"},
+            }
+        )
