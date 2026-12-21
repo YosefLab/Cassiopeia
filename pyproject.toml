@@ -48,7 +48,6 @@ dependencies = [
   "tqdm>=4",
   "treedata>=0.2.2",
 ]
-
 optional-dependencies.convexml = [
   "cvxpy>=1.5.2",
 ]
@@ -89,71 +88,52 @@ optional-dependencies.test = [
 # URLs
 urls.Documentation = "https://cassiopeia-lineage.readthedocs.io/"
 urls.Homepage = "https://cassiopeia-lineage.readthedocs.io/"
-
 # --- setuptools: src/ layout + discovery ---
 urls.Source = "https://github.com/YosefLab/Cassiopeia"
 scripts.cassiopeia-preprocess = "cassiopeia.preprocess.cli:main"
 
 [tool.setuptools]
+packages.find.where = [ "src" ]
+packages.find.include = [ "cassiopeia*" ]
+packages.find.exclude = [ "data*", "docs*", "notebooks*", "tests*" ]
 package-dir = { "" = "src" }
-
-[tool.setuptools.packages.find]
-where = [ "src" ]
-include = [ "cassiopeia*" ]
-exclude = [ "tests*", "docs*", "notebooks*", "data*" ]
-
-[tool.setuptools.package-data]
-cassiopeia = [ "preprocess/presets/*.yaml", "preprocess/presets/*.fa" ]
-
+package-data.cassiopeia = [ "preprocess/presets/*.fa", "preprocess/presets/*.yaml" ]
 # Extension sources (and the C files Cython generates from them) belong in the sdist, not in wheels.
-[tool.setuptools.exclude-package-data]
-"*" = [ "*.pyx", "*.c", "*.cpp", "*.hpp" ]
+exclude-package-data."*" = [ "*.c", "*.cpp", "*.hpp", "*.pyx" ]
 
+[tool.hatch]
 # --- Hatch envs ---
-
-[tool.hatch.envs.default]
-installer = "uv"
-features = [ "dev" ]
-
-[tool.hatch.envs.docs]
-features = [ "doc" ]
-scripts.build = "sphinx-build -M html docs docs/_build {args}"
-scripts.open = "python -m webbrowser -t docs/_build/html/index.html"
-scripts.clean = "git clean -fdX -- {args:docs}"
-
-[tool.hatch.envs.hatch-test]
-features = [ "dev", "test" ]
-skip-install = false
-
-# Matrix entries for hatch-test
-[[tool.hatch.envs.hatch-test.matrix]]
-deps = [ "stable" ]
-python = [ "3.10", "3.14" ]
-
-[[tool.hatch.envs.hatch-test.matrix]]
-deps = [ "pre" ]
-python = [ "3.14" ]
-
-[tool.hatch.envs.hatch-test.overrides]
-matrix.deps.env-vars = [
+envs.default.installer = "uv"
+envs.default.features = [ "dev" ]
+envs.docs.features = [ "doc" ]
+envs.docs.scripts.build = "sphinx-build -M html docs docs/_build {args}"
+envs.docs.scripts.clean = "git clean -fdX -- {args:docs}"
+envs.docs.scripts.open = "python -m webbrowser -t docs/_build/html/index.html"
+envs.hatch-test.skip-install = false
+envs.hatch-test.features = [ "dev", "test" ]
+envs.hatch-test.matrix = [
+  # Matrix entries for hatch-test
+  { deps = [ "stable" ], python = [ "3.10", "3.14" ] },
+  { deps = [ "pre" ], python = [ "3.14" ] },
+]
+envs.hatch-test.overrides.matrix.deps.env-vars = [
   { key = "UV_PRERELEASE", value = "allow", if = [ "pre" ] },
 ]
 
 # --- Ruff / Pytest / Coverage ---
-
 [tool.cibuildwheel]
 # Wheels built by .github/workflows/release.yaml for Linux (x86_64, aarch64) and macOS (arm64).
 build = "cp310-* cp311-* cp312-* cp313-* cp314-*"
 skip = "*-musllinux_*"
+test-skip = "cp311-* cp312-* cp313-*"
+test-command = "pytest tests/preprocess_tests tests/solver_tests -q -p no:cacheprovider"
+test-requires = [ "pytest" ]
 # Run the tests of the compiled kernels on the oldest and newest Python.
 test-sources = [ "pyproject.toml", "tests" ]
-test-requires = [ "pytest" ]
-test-command = "pytest tests/preprocess_tests tests/solver_tests -q -p no:cacheprovider"
-test-skip = "cp311-* cp312-* cp313-*"
-test-environment = { MPLBACKEND = "agg" }
 linux.before-all = "yum install -y zlib-devel"
 # numba's macOS wheels need macOS 12
 macos.environment = { MACOSX_DEPLOYMENT_TARGET = "12.0" }
+test-environment = { MPLBACKEND = "agg" }
 
 [tool.ruff]
 line-length = 100
@@ -171,24 +151,24 @@ lint.pydocstyle.convention = "google"
 # Keep the 3.14 classifier (pyproject-fmt generates the version classifiers).
 max_supported_python = "3.14"
 
-[tool.pytest.ini_options]
-testpaths = [ "tests" ]
-xfail_strict = true
-addopts = [
+[tool.pytest]
+ini_options.testpaths = [ "tests" ]
+ini_options.addopts = [
   "--import-mode=importlib",
   "--ignore-glob=*/._*",
 ]
-filterwarnings = [
+ini_options.xfail_strict = true
+ini_options.filterwarnings = [
   # CassiopeiaTree is deprecated by design; legacy tests still exercise it and
   # assert the deprecation explicitly via pytest.warns where relevant.
   "ignore:CassiopeiaTree is deprecated:DeprecationWarning",
   "ignore:cassiopeia.solver.dissimilarity_functions is deprecated:DeprecationWarning",
 ]
 
-[tool.coverage.run]
-source = [ "cassiopeia" ]
-patch = [ "subprocess" ]
-omit = [ "**/test_*.py" ]
+[tool.coverage]
+run.source = [ "cassiopeia" ]
+run.omit = [ "**/test_*.py" ]
+run.patch = [ "subprocess" ]
 
 [tool.cruft]
 skip = [

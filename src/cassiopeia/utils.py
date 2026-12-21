@@ -657,7 +657,7 @@ def _transform_priors(
     prior_function = lambda x: max(-np.log(x), _MIN_LOG_WEIGHT)
 
     if prior_transformation == "square_root_inverse":
-        prior_function = lambda x: (np.sqrt(1 / x))
+        prior_function = lambda x: np.sqrt(1 / x)
     if prior_transformation == "inverse":
         prior_function = lambda x: 1 / x
 
