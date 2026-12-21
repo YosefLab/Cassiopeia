@@ -16,23 +16,23 @@ array:
   max_mismatch: 1
   anchor: 43
 sites:
-- name: site1
-  position: 60
-  edit_model: sequential_insertion
-  slot: 0
-- name: site2
-  position: 74
-  edit_model: sequential_insertion
-  slot: 1
-- name: site3
-  position: 88
-  edit_model: sequential_insertion
-  slot: 2
-- name: site4
-  position: 102
-  edit_model: sequential_insertion
-  slot: 3
-- name: site5
-  position: 116
-  edit_model: sequential_insertion
-  slot: 4
+  - name: site1
+    position: 60
+    edit_model: sequential_insertion
+    slot: 0
+  - name: site2
+    position: 74
+    edit_model: sequential_insertion
+    slot: 1
+  - name: site3
+    position: 88
+    edit_model: sequential_insertion
+    slot: 2
+  - name: site4
+    position: 102
+    edit_model: sequential_insertion
+    slot: 3
+  - name: site5
+    position: 116
+    edit_model: sequential_insertion
+    slot: 4

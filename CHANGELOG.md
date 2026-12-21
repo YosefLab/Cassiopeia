@@ -75,18 +75,18 @@ pip install git+https://github.com/YosefLab/Cassiopeia@v2.1.1
   and take `missing_state` instead of `missing_state_indicator` (the old keyword still works, with
   a warning). Renamed metrics (the old names remain in the deprecated
   `cas.solver.dissimilarity_functions`):
-  - `weighted_hamming_distance` -> `weighted_hamming`
-  - `hamming_distance` -> `hamming`
-  - `cluster_dissimilarity_weighted_hamming_distance_min_linkage` -> `cluster_weighted_hamming`
+    - `weighted_hamming_distance` -> `weighted_hamming`
+    - `hamming_distance` -> `hamming`
+    - `cluster_dissimilarity_weighted_hamming_distance_min_linkage` -> `cluster_weighted_hamming`
 - Renamed functions (the old names warn and call the new functions until 3.1):
-  - `tl.get_proportion_of_missing_data` -> `tl.fraction_missing`
-  - `tl.get_proportion_of_mutation` -> `tl.fraction_mutated`
-  - `tl.estimate_missing_data_rates` -> `tl.estimate_missing_rates`
-  - `tl.get_lineage_tracing_parameters` -> `tl.get_tracing_parameters`
-  - `tl.calculate_likelihood_discrete` and `tl.calculate_likelihood_continuous` ->
-    `tl.calculate_likelihood(model="discrete" | "continuous")`
-  - `sim.fate_tree_expression` -> `sim.trajectory_expression`
-  - `sp.impute_alleles_from_spatial_data` -> `sp.impute_alleles_spatial`
+    - `tl.get_proportion_of_missing_data` -> `tl.fraction_missing`
+    - `tl.get_proportion_of_mutation` -> `tl.fraction_mutated`
+    - `tl.estimate_missing_data_rates` -> `tl.estimate_missing_rates`
+    - `tl.get_lineage_tracing_parameters` -> `tl.get_tracing_parameters`
+    - `tl.calculate_likelihood_discrete` and `tl.calculate_likelihood_continuous` ->
+      `tl.calculate_likelihood(model="discrete" | "continuous")`
+    - `sim.fate_tree_expression` -> `sim.trajectory_expression`
+    - `sp.impute_alleles_from_spatial_data` -> `sp.impute_alleles_spatial`
 - Supports Python 3.10 to 3.14 and requires NumPy 2.
 - Reconstructed trees name their internal nodes `root`, `node1`, `node2`, ... (in depth-first
   order, so the names are the same on every run) instead of `cassiopeia_internal_node...`.

@@ -6,8 +6,7 @@
 [![Coverage](https://codecov.io/gh/YosefLab/Cassiopeia/graph/badge.svg)](https://codecov.io/gh/YosefLab/Cassiopeia)
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/cassiopeia-lineage?period=total&units=INTERNATIONAL_SYSTEM&left_color=GREY&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/cassiopeia-lineage)
 
-Cassiopeia: A pipeline for single-cell lineage tracing data
-=============================================================
+# Cassiopeia: A pipeline for single-cell lineage tracing data
 
 Cassiopeia is an end-to-end pipeline for single-cell lineage tracing experiments.
 It provides modules for processing sequencing reads into character matrices, reconstructing and
@@ -30,8 +29,7 @@ Trees are stored in [TreeData](https://treedata.readthedocs.io/en/latest/) objec
 
 Free Software: MIT License
 
-Installation
---------------
+## Installation
 
 Cassiopeia requires Python >= 3.10. Install it from [PyPI](https://pypi.org/project/cassiopeia-lineage/):
 
@@ -55,10 +53,8 @@ pip install -e ".[test]"
 pytest
 ```
 
-Reference
-----------------------
+## Reference
 
 If you've found Cassiopeia useful for your research, please consider citing our paper published in Genome Biology:
 
-
-Matthew G Jones*, Alex Khodaverdian*, Jeffrey J Quinn*, Michelle M Chan, Jeffrey A Hussmann, Robert Wang, Chenling Xu, Jonathan S Weissman, Nir Yosef. (2020), [*Inference of single-cell phylogenies from lineage tracing data using Cassiopeia*](https://genomebiology.biomedcentral.com/articles/10.1186/s13059-020-02000-8), Genome Biology
+Matthew G Jones*, Alex Khodaverdian*, Jeffrey J Quinn*, Michelle M Chan, Jeffrey A Hussmann, Robert Wang, Chenling Xu, Jonathan S Weissman, Nir Yosef. (2020), [_Inference of single-cell phylogenies from lineage tracing data using Cassiopeia_](https://genomebiology.biomedcentral.com/articles/10.1186/s13059-020-02000-8), Genome Biology
